@@ -736,7 +736,15 @@ impl LocalParticipant {
         let (publication, track) = self
             .take_local_publication(sid)
             .ok_or_else(|| RoomError::Internal("track not found".to_string()))?;
+        let transceiver = track.transceiver();
         self.finish_unpublish(&publication, &track)?;
+        // Stopping the transceiver lets libwebrtc drop the send stream and its encoder;
+        // a transceiver left inactive keeps them alive until the peer connection closes.
+        if let Some(transceiver) = transceiver {
+            if let Err(err) = transceiver.stop() {
+                log::warn!("failed to stop the transceiver of an unpublished track: {err:?}");
+            }
+        }
         Ok(publication)
     }
 

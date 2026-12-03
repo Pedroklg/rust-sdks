@@ -223,6 +223,13 @@ impl LkRuntime {
         self.pc_factory.builtin_aec_is_available()
     }
 
+    /// Check if the underlying platform ADM reports built-in (hardware) AEC,
+    /// ignoring the opt-in permission flag
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn platform_builtin_aec_is_available(&self) -> bool {
+        self.pc_factory.platform_builtin_aec_is_available()
+    }
+
     /// Check if built-in (hardware) AGC is available
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn builtin_agc_is_available(&self) -> bool {
@@ -251,6 +258,19 @@ impl LkRuntime {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn enable_builtin_ns(&self, enable: bool) -> bool {
         self.pc_factory.enable_builtin_ns(enable)
+    }
+
+    /// Control whether built-in (hardware) AEC may be advertised to WebRTC
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn set_builtin_aec_allowed(&self, allowed: bool) {
+        self.pc_factory.set_builtin_aec_allowed(allowed)
+    }
+
+    /// Check whether built-in (hardware) AEC is currently allowed
+    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn builtin_aec_allowed(&self) -> bool {
+        self.pc_factory.builtin_aec_allowed()
     }
 
     /// Control whether ADM recording (microphone) is enabled.

@@ -276,6 +276,12 @@ impl PeerConnectionFactory {
         self.sys_handle.audio_device().builtin_aec_is_available()
     }
 
+    /// Check if the underlying platform ADM reports built-in (hardware) AEC,
+    /// ignoring whether built-in AEC is currently allowed.
+    pub fn platform_builtin_aec_is_available(&self) -> bool {
+        self.sys_handle.audio_device().platform_builtin_aec_is_available()
+    }
+
     /// Check if built-in (hardware) AGC is available on this device.
     ///
     /// Returns true on iOS (VPIO) and some Android devices.
@@ -314,6 +320,19 @@ impl PeerConnectionFactory {
     /// will be used instead.
     pub fn enable_builtin_ns(&self, enable: bool) -> bool {
         self.sys_handle.audio_device().enable_builtin_ns(enable)
+    }
+
+    /// Control whether built-in (hardware) AEC may be advertised to WebRTC.
+    ///
+    /// Disabled by default so WebRTC's voice engine uses software APM unless
+    /// the application explicitly opts in to hardware AEC.
+    pub fn set_builtin_aec_allowed(&self, allowed: bool) {
+        self.sys_handle.audio_device().set_builtin_aec_allowed(allowed)
+    }
+
+    /// Check whether built-in (hardware) AEC is currently allowed.
+    pub fn builtin_aec_allowed(&self) -> bool {
+        self.sys_handle.audio_device().builtin_aec_allowed()
     }
 
     /// Control whether ADM recording (microphone) is enabled.

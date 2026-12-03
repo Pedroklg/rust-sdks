@@ -222,6 +222,10 @@ bool AudioDeviceController::builtin_aec_is_available() const {
   return adm_proxy_->BuiltInAECIsAvailable();
 }
 
+bool AudioDeviceController::platform_builtin_aec_is_available() const {
+  return adm_proxy_->PlatformBuiltInAECIsAvailable();
+}
+
 bool AudioDeviceController::builtin_agc_is_available() const {
   return adm_proxy_->BuiltInAGCIsAvailable();
 }
@@ -240,6 +244,14 @@ bool AudioDeviceController::enable_builtin_agc(bool enable) const {
 
 bool AudioDeviceController::enable_builtin_ns(bool enable) const {
   return adm_proxy_->EnableBuiltInNS(enable) == 0;
+}
+
+void AudioDeviceController::set_builtin_aec_allowed(bool allowed) const {
+  adm_proxy_->SetBuiltInAecAllowed(allowed);
+}
+
+bool AudioDeviceController::builtin_aec_allowed() const {
+  return adm_proxy_->BuiltInAecAllowed();
 }
 
 void AudioDeviceController::set_adm_recording_enabled(bool enabled) const {

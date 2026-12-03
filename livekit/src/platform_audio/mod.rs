@@ -1194,7 +1194,7 @@ impl PlatformAudio {
     /// }
     /// ```
     pub fn is_hardware_aec_available(&self) -> bool {
-        self.handle.runtime.builtin_aec_is_available()
+        self.handle.runtime.platform_builtin_aec_is_available()
     }
 
     /// Checks if hardware automatic gain control is available on this device.
@@ -1301,10 +1301,11 @@ impl PlatformAudio {
 
         // Enable/disable hardware AEC
         // Note: When hardware is disabled, WebRTC automatically falls back to software
+        let enable_hw_aec = use_hardware && options.echo_cancellation;
+        runtime.set_builtin_aec_allowed(enable_hw_aec);
         if runtime.builtin_aec_is_available() {
-            let enable_hw = use_hardware && options.echo_cancellation;
-            if !runtime.enable_builtin_aec(enable_hw) {
-                log::warn!("enable_builtin_aec({}) failed", enable_hw);
+            if !runtime.enable_builtin_aec(enable_hw_aec) {
+                log::warn!("enable_builtin_aec({}) failed", enable_hw_aec);
             }
         }
 
@@ -1345,8 +1346,9 @@ impl PlatformAudio {
     /// * `enable` - `true` to enable AEC, `false` to disable
     /// * `prefer_hardware` - `true` to prefer hardware AEC on supported devices
     pub fn set_echo_cancellation(&self, enable: bool, prefer_hardware: bool) -> AudioResult<()> {
-        if self.is_hardware_aec_available() {
-            let enable_hw = enable && prefer_hardware;
+        let enable_hw = enable && prefer_hardware;
+        self.handle.runtime.set_builtin_aec_allowed(enable_hw);
+        if self.handle.runtime.builtin_aec_is_available() {
             if !self.handle.runtime.enable_builtin_aec(enable_hw) {
                 return Err(AudioError::OperationFailed("enable_builtin_aec failed".to_string()));
             }
@@ -1466,5 +1468,47 @@ mod tests {
         set.insert(id1.clone());
         assert!(set.contains(&id2));
         assert!(!set.contains(&id3));
+    }
+
+    #[test]
+    fn builtin_aec_requires_opt_in() {
+        let audio = match PlatformAudio::new() {
+            Ok(audio) => audio,
+            Err(AudioError::PlatformInitFailed) => return,
+            Err(err) => panic!("unexpected PlatformAudio::new error: {err}"),
+        };
+
+        let raw_hw_aec = audio.is_hardware_aec_available();
+
+        audio
+            .configure_audio_processing(AudioProcessingOptions {
+                echo_cancellation: true,
+                prefer_hardware_processing: false,
+                ..Default::default()
+            })
+            .expect("configure_audio_processing should succeed");
+
+        assert!(!audio.handle.runtime.builtin_aec_allowed());
+        assert!(!audio.handle.runtime.builtin_aec_is_available());
+        assert_eq!(audio.is_hardware_aec_available(), raw_hw_aec);
+
+        audio
+            .configure_audio_processing(AudioProcessingOptions {
+                echo_cancellation: true,
+                prefer_hardware_processing: true,
+                ..Default::default()
+            })
+            .expect("configure_audio_processing should succeed");
+
+        assert!(audio.handle.runtime.builtin_aec_allowed());
+        assert_eq!(audio.handle.runtime.builtin_aec_is_available(), raw_hw_aec);
+
+        audio
+            .set_echo_cancellation(true, false)
+            .expect("set_echo_cancellation should succeed");
+
+        assert!(!audio.handle.runtime.builtin_aec_allowed());
+        assert!(!audio.handle.runtime.builtin_aec_is_available());
+        assert_eq!(audio.is_hardware_aec_available(), raw_hw_aec);
     }
 }

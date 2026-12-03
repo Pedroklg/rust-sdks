@@ -277,6 +277,42 @@ bool AdmProxy::playout_enabled() const {
 }
 
 // =============================================================================
+// Built-in AEC Opt-In Control
+// =============================================================================
+
+void AdmProxy::SetBuiltInAecAllowed(bool allowed) {
+  builtin_aec_allowed_.store(allowed, std::memory_order_release);
+  if (!allowed) {
+    RunOnWorker([this] {
+      RTC_DCHECK_RUN_ON(worker_thread_);
+      if (builtin_aec_allowed_.load(std::memory_order_acquire)) {
+        return;
+      }
+      if (platform_adm_ && builtin_aec_enabled_) {
+        int32_t res = platform_adm_->EnableBuiltInAEC(false);
+        if (res == 0) {
+          builtin_aec_enabled_ = false;
+        } else {
+          RTC_LOG(LS_WARNING)
+              << "AdmProxy: Failed to disable built-in AEC when disallowing it, err="
+              << res;
+        }
+      }
+    });
+  }
+}
+
+bool AdmProxy::BuiltInAecAllowed() const {
+  return builtin_aec_allowed_.load(std::memory_order_acquire);
+}
+
+bool AdmProxy::PlatformBuiltInAECIsAvailable() const {
+  return WithPlatformAdm<bool>(false, [](webrtc::AudioDeviceModule& adm) {
+    return adm.BuiltInAECIsAvailable();
+  });
+}
+
+// =============================================================================
 // Mode Switching Helpers (worker thread only)
 // =============================================================================
 
@@ -831,6 +867,9 @@ int32_t AdmProxy::PlayoutDelay(uint16_t* delayMS) const {
 }
 
 bool AdmProxy::BuiltInAECIsAvailable() const {
+  if (!builtin_aec_allowed_.load(std::memory_order_acquire)) {
+    return false;
+  }
   return WithPlatformAdm<bool>(false, [](webrtc::AudioDeviceModule& adm) {
     return adm.BuiltInAECIsAvailable();
   });
@@ -849,8 +888,16 @@ bool AdmProxy::BuiltInNSIsAvailable() const {
 }
 
 int32_t AdmProxy::EnableBuiltInAEC(bool enable) {
-  return WithPlatformAdm<int32_t>(-1, [enable](webrtc::AudioDeviceModule& adm) {
-    return adm.EnableBuiltInAEC(enable);
+  return RunOnWorker([this, enable]() -> int32_t {
+    RTC_DCHECK_RUN_ON(worker_thread_);
+    if (!platform_adm_) {
+      return -1;
+    }
+    int32_t res = platform_adm_->EnableBuiltInAEC(enable);
+    if (res == 0) {
+      builtin_aec_enabled_ = enable;
+    }
+    return res;
   });
 }
 

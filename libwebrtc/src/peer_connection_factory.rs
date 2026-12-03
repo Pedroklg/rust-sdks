@@ -260,11 +260,14 @@ pub mod native {
         // Built-in audio processing (hardware AEC/AGC/NS)
         // Only available on iOS and some Android devices
         fn builtin_aec_is_available(&self) -> bool;
+        fn platform_builtin_aec_is_available(&self) -> bool;
         fn builtin_agc_is_available(&self) -> bool;
         fn builtin_ns_is_available(&self) -> bool;
         fn enable_builtin_aec(&self, enable: bool) -> bool;
         fn enable_builtin_agc(&self, enable: bool) -> bool;
         fn enable_builtin_ns(&self, enable: bool) -> bool;
+        fn set_builtin_aec_allowed(&self, allowed: bool);
+        fn builtin_aec_allowed(&self) -> bool;
 
         // ADM recording control
         // Use this to disable microphone when only using NativeAudioSource
@@ -377,6 +380,10 @@ pub mod native {
             self.handle.builtin_aec_is_available()
         }
 
+        fn platform_builtin_aec_is_available(&self) -> bool {
+            self.handle.platform_builtin_aec_is_available()
+        }
+
         fn builtin_agc_is_available(&self) -> bool {
             self.handle.builtin_agc_is_available()
         }
@@ -395,6 +402,14 @@ pub mod native {
 
         fn enable_builtin_ns(&self, enable: bool) -> bool {
             self.handle.enable_builtin_ns(enable)
+        }
+
+        fn set_builtin_aec_allowed(&self, allowed: bool) {
+            self.handle.set_builtin_aec_allowed(allowed)
+        }
+
+        fn builtin_aec_allowed(&self) -> bool {
+            self.handle.builtin_aec_allowed()
         }
 
         fn set_adm_recording_enabled(&self, enabled: bool) {

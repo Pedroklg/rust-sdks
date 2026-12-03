@@ -59,11 +59,14 @@ class AudioDeviceController {
 
   // Built-in audio processing
   bool builtin_aec_is_available() const;
+  bool platform_builtin_aec_is_available() const;
   bool builtin_agc_is_available() const;
   bool builtin_ns_is_available() const;
   bool enable_builtin_aec(bool enable) const;
   bool enable_builtin_agc(bool enable) const;
   bool enable_builtin_ns(bool enable) const;
+  void set_builtin_aec_allowed(bool allowed) const;
+  bool builtin_aec_allowed() const;
 
   // ADM recording control
   void set_adm_recording_enabled(bool enabled) const;

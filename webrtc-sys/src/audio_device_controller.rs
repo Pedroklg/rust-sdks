@@ -50,11 +50,14 @@ pub mod ffi {
         fn playout_is_initialized(self: &AudioDeviceController) -> bool;
 
         fn builtin_aec_is_available(self: &AudioDeviceController) -> bool;
+        fn platform_builtin_aec_is_available(self: &AudioDeviceController) -> bool;
         fn builtin_agc_is_available(self: &AudioDeviceController) -> bool;
         fn builtin_ns_is_available(self: &AudioDeviceController) -> bool;
         fn enable_builtin_aec(self: &AudioDeviceController, enable: bool) -> bool;
         fn enable_builtin_agc(self: &AudioDeviceController, enable: bool) -> bool;
         fn enable_builtin_ns(self: &AudioDeviceController, enable: bool) -> bool;
+        fn set_builtin_aec_allowed(self: &AudioDeviceController, allowed: bool);
+        fn builtin_aec_allowed(self: &AudioDeviceController) -> bool;
 
         fn set_adm_recording_enabled(self: &AudioDeviceController, enabled: bool);
         fn adm_recording_enabled(self: &AudioDeviceController) -> bool;
@@ -114,6 +117,15 @@ mod tests {
         assert_eq!(audio.adm_playout_enabled(), !initial_playout);
         audio.set_adm_playout_enabled(initial_playout);
         assert_eq!(audio.adm_playout_enabled(), initial_playout);
+
+        assert!(!audio.builtin_aec_allowed());
+        assert!(!audio.builtin_aec_is_available());
+        audio.set_builtin_aec_allowed(true);
+        assert!(audio.builtin_aec_allowed());
+        audio.set_builtin_aec_allowed(false);
+        assert!(!audio.builtin_aec_allowed());
+        assert!(!audio.builtin_aec_is_available());
+        let _ = audio.platform_builtin_aec_is_available();
 
         assert!(audio.platform_adm_ref_count() >= 0);
         let _ = audio.is_platform_adm_active();

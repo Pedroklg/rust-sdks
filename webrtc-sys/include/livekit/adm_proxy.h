@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <optional>
 #include <utility>
 #include <variant>
@@ -141,6 +142,22 @@ class AdmProxy : public webrtc::AudioDeviceModule {
   /// @note Only effective when Platform ADM is active.
   void set_playout_enabled(bool enabled);
   bool playout_enabled() const;
+
+  // ===========================================================================
+  // Built-in AEC Opt-In Control
+  // ===========================================================================
+
+  /// Controls whether built-in (hardware/OS) AEC may be advertised to WebRTC.
+  ///
+  /// Disabled by default so WebRTC's voice engine uses software APM unless the
+  /// application explicitly opts in. When revoking permission, attempts to
+  /// disable built-in AEC on the platform ADM if it was previously enabled.
+  void SetBuiltInAecAllowed(bool allowed);
+  bool BuiltInAecAllowed() const;
+
+  /// Queries the underlying platform ADM's built-in AEC availability directly,
+  /// ignoring the opt-in permission flag.
+  bool PlatformBuiltInAECIsAvailable() const;
 
   // ===========================================================================
   // AudioDeviceModule Interface
@@ -330,6 +347,11 @@ class AdmProxy : public webrtc::AudioDeviceModule {
   std::optional<bool> selected_stereo_playout_ RTC_GUARDED_BY(worker_thread_);
   std::optional<bool> selected_stereo_recording_
       RTC_GUARDED_BY(worker_thread_);
+
+  // Built-in AEC is opt-in (disabled by default) so WebRtcVoiceEngine keeps
+  // software APM enabled unless the application explicitly requests hardware AEC.
+  std::atomic<bool> builtin_aec_allowed_{false};
+  bool builtin_aec_enabled_ RTC_GUARDED_BY(worker_thread_) = false;
 };
 
 }  // namespace livekit_ffi
